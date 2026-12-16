@@ -199,9 +199,19 @@ button,.upload,.photo-add{touch-action:manipulation;-webkit-tap-highlight-color:
  .welcome-footer{margin-top:9px}
 }
 
+
+/* Private four-digit access gate */
+.access-gate{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 15% 10%,#a85a8155,transparent 38%),linear-gradient(155deg,#210d20,#3D1A35 58%,#180b1b);backdrop-filter:blur(18px)}
+.access-card{width:min(100%,360px);padding:34px 25px 28px;text-align:center;border:1px solid #f8d7e544;border-radius:28px;background:linear-gradient(145deg,#fff8f514,#fff8f507);box-shadow:0 24px 80px #0007}
+.access-mark{font-size:34px;margin-bottom:9px}.access-card h2{margin:0;color:#fff0f5;font:italic 700 35px/1.1 'Cormorant Garamond',serif}.access-card p{margin:10px 0 23px;color:#e8d5d0;font-size:12px;letter-spacing:.12em}
+.access-pin{width:100%;height:54px;border:1px solid #e8a0bf77;border-radius:15px;background:#fff1;color:#fff;text-align:center;font:700 25px Nunito,sans-serif;letter-spacing:.65em;padding-left:.65em;outline:none}
+.access-pin:focus{border-color:#f8d7e5;box-shadow:0 0 0 3px #e8a0bf22}.access-submit{width:100%;margin-top:15px;padding:15px;border:0;border-radius:15px;background:linear-gradient(110deg,#e8a0bf,#f8d7e5);color:#3d1a35;font-weight:900;letter-spacing:.12em}
+.access-error{min-height:20px;margin:12px 0 0!important;color:#ffc1c1!important;letter-spacing:0!important;font-size:12px!important}
+body.access-locked{overflow:hidden}
+
 </style>
 </head>
-<body><div class="ambient" aria-hidden="true"><i>♡</i><i>✧</i><i>♡</i><i>✿</i></div>
+<body class="access-locked"><section class="access-gate" id="accessGate" aria-label="Private site access"><form class="access-card" id="accessForm"><div class="access-mark">♡</div><h2>Our little secret</h2><p>ENTER OUR PRIVATE 4-DIGIT PIN</p><input class="access-pin" id="accessPin" type="password" inputmode="numeric" pattern="[0-9]{4}" maxlength="4" autocomplete="one-time-code" aria-label="Four digit PIN" required><button class="access-submit" id="accessSubmit" type="submit">UNLOCK OUR WORLD</button><p class="access-error" id="accessError" role="status" aria-live="polite"></p></form></section><div class="ambient" aria-hidden="true"><i>♡</i><i>✧</i><i>♡</i><i>✿</i></div>
 <main class="shell">
 <section class="welcome" id="welcome">
 <div class="welcome-card">
@@ -248,6 +258,10 @@ Always your Dammy. 💋<span class="time">a little note from Dammy</span></div><
 <div class="celebrate" id="celebrate" role="dialog" aria-modal="true" aria-labelledby="celebrateTitle"><div class="celebrate-card"><div class="big">💗✨</div><h3 id="celebrateTitle">A little more love!</h3><p id="celebrateText">Another point in our story.</p><button id="closeCelebrate">Aww, okay ❤️</button></div></div>
 <script>
 const $=id=>document.getElementById(id), messages=$('messages');
+const accessGate=$('accessGate'),accessForm=$('accessForm'),accessPin=$('accessPin'),accessError=$('accessError'),accessSubmit=$('accessSubmit');
+async function checkSiteAccess(){try{const r=await fetch('/api/access',{credentials:'same-origin'});if(r.ok){accessGate.remove();document.body.classList.remove('access-locked')}else accessPin.focus()}catch{accessError.textContent='Unable to verify access. Please try again.'}}
+accessForm.addEventListener('submit',async e=>{e.preventDefault();const pin=accessPin.value;if(!/^\\d{4}$/.test(pin)){accessError.textContent='Enter all four digits.';return}accessSubmit.disabled=true;accessSubmit.textContent='CHECKING…';accessError.textContent='';try{const r=await fetch('/api/access',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({pin})});if(r.ok){accessGate.remove();document.body.classList.remove('access-locked')}else{accessPin.value='';accessError.textContent='That PIN is not correct. Try again.';accessPin.focus()}}catch{accessError.textContent='Connection issue. Please try again.'}finally{accessSubmit.disabled=false;accessSubmit.textContent='UNLOCK OUR WORLD'}});
+checkSiteAccess();
 const SCORE_KEY='ourLittleWorldLoveScore',STREAK_KEY='ourLittleWorldLoveStreak',MSG_KEY='divineDammyLocalMessages';
 function readSaved(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v)}catch{return d}}
 let score=Number(readSaved(SCORE_KEY,0))||0,streak=readSaved(STREAK_KEY,{count:0,lastDay:''}),sentMilestones=new Set(readSaved('divineDammyCelebrated',[]));
