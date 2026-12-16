@@ -32,6 +32,14 @@ body{background:#170b25;background-image:radial-gradient(circle at 14% 18%,#5522
 .welcome .upload{font-size:12px;letter-spacing:.12em;color:#fff;padding:8px 14px}
 .welcome .primary{max-width:460px;padding:20px 18px;margin:22px auto 0;border-radius:999px;border:2px solid #ffd7ed;background:linear-gradient(100deg,#ed6db2,#f39acb 52%,#c45ca7);color:#fff;font-size:clamp(13px,2.4vw,17px);letter-spacing:.055em;box-shadow:0 0 10px #ff9bda,0 0 30px #f45cb688,inset 0 2px 7px #fff9}
 .welcome .tiny{display:none}
+.welcome h1{font-family:'Cormorant Garamond',serif;font-style:italic;font-weight:700;letter-spacing:.015em;animation:welcomeFloat 4.8s ease-in-out infinite}
+.welcome-heart{white-space:nowrap;font-family:'Nunito',sans-serif;font-style:normal;font-size:.55em;vertical-align:middle;margin-left:.12em}
+@keyframes welcomeFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-10px)}}
+.ambient i{animation:drift 13s linear infinite, sprinkleBob 3.2s ease-in-out infinite alternate}
+.ambient i:nth-child(2n){animation-duration:16s,4.1s}
+.ambient i:nth-child(3n){animation-delay:2s,1s}
+@keyframes sprinkleBob{from{margin-left:-9px}to{margin-left:12px}}
+
 .welcome-footer{font:700 12px 'Nunito',sans-serif;letter-spacing:.18em;text-transform:uppercase;color:#f8d8ed;margin-top:22px}
 .welcome-footer:before{content:'♡  ───────────  ';color:#f5d78d}.welcome-footer:after{content:'  ───────────  ♡';color:#f5d78d}
 .chat-view{max-width:980px;margin:0 auto}
@@ -198,10 +206,10 @@ button,.upload,.photo-add{touch-action:manipulation;-webkit-tap-highlight-color:
 <section class="welcome" id="welcome">
 <div class="welcome-card">
 <div class="eyebrow">A COUPLE APP BLESSED BY GOD</div>
-<h1>WELCOME TO OUR<br>LITTLE WORLD</h1>
+<h1>OUR LITTLE WORLD<br>COMFORTABLY LIVING.<span class="welcome-heart">❤️💘🥳</span></h1>
 <div class="names">Divine × Dammy 🥰❤️</div>
 <div class="photo-ring"><div class="photo-circle"><img id="preview" src="/IMG_8002.jpeg" alt="Divine and Dammy together" style="display:block"><div class="photo-placeholder" id="placeholder" style="display:none">☁️<b>UPLOAD COUPLE PHOTO</b><span>Tap to add your picture</span></div></div></div>
-<label class="upload">＋ UPLOAD COUPLE PHOTO<input id="photo" type="file" accept="image/*"></label>
+
 <button class="primary" id="explore">EXPLORE ENDLESS LOVE 💖</button>
 </div><div class="welcome-footer">A COUPLE APP BLESSED BY GOD ✨</div>
 </section>
@@ -227,7 +235,7 @@ Thank you for the love we share, for the moments that make me smile, and for bei
 I love you, Divine. More than these little words can hold. Sending you the warmest hugs, endless kisses, and all my heart. 🥹❤️
 
 Always your Dammy. 💋<span class="time">a little note from Dammy</span></div></div>
-<div class="composer-wrap"><div class="reactions" aria-label="Quick love reactions"><button type="button">❤️</button><button type="button">🫂</button><button type="button">💐</button><button type="button">😘</button><button type="button">💋</button><button type="button">🥰</button><button type="button">🌹</button></div>
+<div class="composer-wrap">
 <form class="composer" id="form"><label class="photo-add" title="Add a photo">＋<input id="chatPhoto" type="file" accept="image/*" aria-label="Add a photo"></label><input id="message" type="text" placeholder="Send a little love..." autocomplete="off" aria-label="Message"><button class="send" aria-label="Send message">➤</button></form></div>
 <div class="local-note">Your messages, Love Score and streak are saved on this device only. Shared live chat and syncing between both phones are not connected yet.</div>
 </section>
@@ -251,7 +259,7 @@ function addTime(el){const t=document.createElement('span');t.className='time';t
 function appendText(value,save=true){const b=document.createElement('div');b.className='bubble mine';b.append(document.createTextNode(value));addTime(b);messages.appendChild(b);messages.scrollTop=messages.scrollHeight;if(save)saveMessages({type:'text',value,time:Date.now()});recordLove()}
 function saveMessages(item){try{const a=readSaved(MSG_KEY,[]);a.push(item);localStorage.setItem(MSG_KEY,JSON.stringify(a.slice(-100)))}catch{}}
 function appendPhoto(data,save=true){const b=document.createElement('div');b.className='bubble mine';const img=document.createElement('img');img.src=data;img.alt='A picture shared in our chat';b.appendChild(img);addTime(b);messages.appendChild(b);messages.scrollTop=messages.scrollHeight;if(save)saveMessages({type:'photo',value:data,time:Date.now()});recordLove()}
-function restoreMessages(){const a=readSaved(MSG_KEY,[]);a.forEach(m=>{const b=document.createElement('div');b.className='bubble mine';if(m.type==='photo'){const img=document.createElement('img');img.src=m.value;img.alt='A picture shared in our chat';b.appendChild(img)}else b.append(document.createTextNode(m.value||''));const t=document.createElement('span');t.className='time';t.textContent=new Date(m.time).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});b.appendChild(t);messages.appendChild(b)})}
+function restoreMessages(){const a=readSaved(MSG_KEY,[]).filter(m=>{if(m.type!=='text')return true;const v=String(m.value||'').trim();return !v||/[\\p{L}\\p{N}]/u.test(v)});try{localStorage.setItem(MSG_KEY,JSON.stringify(a))}catch{}a.forEach(m=>{const b=document.createElement('div');b.className='bubble mine';if(m.type==='photo'){const img=document.createElement('img');img.src=m.value;img.alt='A picture shared in our chat';b.appendChild(img)}else b.append(document.createTextNode(m.value||''));const t=document.createElement('span');t.className='time';t.textContent=new Date(m.time).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});b.appendChild(t);messages.appendChild(b)})}
 renderStats();restoreMessages();
 function renderScorePage(){ $('scorePageNumber').textContent=score.toLocaleString();$('scorePageStreak').textContent=streak.count;$('connectionText').textContent=score>=100?'Deeply connected':score>=50?'Twin flames':score>=25?'Soul connection':score>=10?'Budding hearts':'Growing together!';[10,25,50].forEach(n=>{const el=$('mileProgress'+n);if(el)el.style.width=Math.min(100,score/n*100)+'%'});document.querySelectorAll('.mile-card').forEach(c=>c.classList.toggle('active',score>=Number(c.dataset.milestone)&&score<Number(c.dataset.milestone)*2))}
 function showScore(){ $('chat').classList.remove('open');$('chat').setAttribute('aria-hidden','true');$('scoreView').classList.add('open');$('scoreView').setAttribute('aria-hidden','false');renderScorePage();window.scrollTo({top:0,behavior:'smooth'})}
@@ -264,7 +272,7 @@ $('form').addEventListener('submit',e=>{e.preventDefault();const input=$('messag
 document.querySelectorAll('.reactions button').forEach(b=>b.addEventListener('click',()=>appendText(b.textContent)));
 function readImage(file,cb){if(!file||!file.type.startsWith('image/'))return;const reader=new FileReader();reader.onload=()=>cb(reader.result);reader.readAsDataURL(file)}
 $('chatPhoto').addEventListener('change',e=>{readImage(e.target.files[0],data=>appendPhoto(data));e.target.value=''});
-$('photo').addEventListener('change',e=>{readImage(e.target.files[0],data=>{const img=$('preview');img.src=data;img.style.display='block';$('placeholder').style.display='none';try{localStorage.setItem('divineDammyCoverPhoto',data)}catch{}});e.target.value=''});
-const savedCover=readSaved('divineDammyCoverPhoto',null);if(savedCover){$('preview').src=savedCover;$('preview').style.display='block';$('placeholder').style.display='none'}
+
+
 $('closeCelebrate').addEventListener('click',()=>$('celebrate').classList.remove('show'));$('celebrate').addEventListener('click',e=>{if(e.target===$('celebrate'))$('celebrate').classList.remove('show')});
 </script></body></html>
