@@ -29,18 +29,14 @@
   <div class="pair-card">
     <div class="eyebrow">One little world · two phones</div>
     <h2>Let's bring us together ❤️</h2>
-    <p id="pairIntro">Set up this phone first as Dammy. Create a private one-time code, then enter it on Divine's phone.</p>
-    <button class="primary" id="createPair">SET UP AS DAMMY</button>
+    <p id="pairIntro">Create your private space on this phone as Dammy. Then share one private link with Divine. No codes or sign-up screens.</p>
+    <button class="primary" id="createPair">CREATE OUR PRIVATE LINK</button>
     <div id="createdCode" hidden>
-      <p>Share this code privately with Divine. It expires in 30 minutes.</p>
-      <div class="pair-code" id="pairCode"></div>
-      <button class="primary" id="copyPair">COPY PAIRING CODE</button>
-      <p id="pairWait">Keep this screen open until Divine joins.</p>
+      <p>Your private link is ready. Send it directly to Divine.</p>
+      <div class="pair-code" id="pairCode" style="font-size:13px;letter-spacing:0;overflow-wrap:anywhere"></div>
+      <button class="primary" id="copyPair">COPY PRIVATE LINK ❤️</button>
+      <p id="pairWait">The link is private. Keep it between you two.</p>
     </div>
-    <div class="pair-divider"></div>
-    <p>Already have a code? Use this on Divine's phone.</p>
-    <input class="pair-input" id="joinCode" inputmode="numeric" autocomplete="one-time-code" maxlength="8" placeholder="8-DIGIT CODE" aria-label="Pairing code">
-    <button class="primary" id="joinPair" style="margin-top:10px">JOIN AS DIVINE</button>
     <div class="pair-status" id="pairStatus" role="status"></div>
   </div>
 </div>
@@ -79,6 +75,7 @@ let user = null;
 let coupleId = null;
 let channel = null;
 let pairingPoll = null;
+let privateInviteUrl = '';
 const rendered = new Set();
 
 function status(message) { $('pairStatus').textContent = message || ''; }
@@ -178,53 +175,31 @@ async function sendRemote() {
 }
 
 $('createPair').addEventListener('click', async () => {
-  status('Creating Dammy’s private pairing code…');
+  status('Creating your private little world…');
   $('createPair').disabled = true;
   try {
-    const { data, error } = await supabase.rpc('create_couple_pairing_code', {p_display_name:'Dammy'});
+    const { data, error } = await supabase.rpc('create_couple_private_link', {p_display_name:'Dammy'});
     if (error) throw error;
     const result = Array.isArray(data) ? data[0] : data;
     coupleId = result.couple_id;
-    $('pairCode').textContent = result.pairing_code;
+    privateInviteUrl = window.location.origin + window.location.pathname + '#private=' + encodeURIComponent(result.invite_token);
+    localStorage.setItem('dd-private-invite-url', privateInviteUrl);
+    $('pairCode').textContent = privateInviteUrl;
     $('createdCode').hidden = false;
     $('createPair').hidden = true;
-    status('Code ready. Waiting for Divine to join.');
-    if (pairingPoll) clearInterval(pairingPoll);
-    pairingPoll = setInterval(async () => {
-      try {
-        const { data: members, error: memberError } = await supabase.from('couple_members')
-          .select('user_id').eq('couple_id', coupleId).neq('user_id', user.id).limit(1);
-        if (!memberError && members?.length) await activateChat();
-      } catch (pollError) { console.warn('Pairing check:', pollError); }
-    }, 3000);
+    status('Your private link is ready. Share it with Divine.');
+    await activateChat();
   } catch (error) {
-    status(error.message || 'Could not create a pairing code.');
+    status(error.message || 'Could not create your private link.');
     $('createPair').disabled = false;
   }
 });
 
 $('copyPair').addEventListener('click', async () => {
-  try { await navigator.clipboard.writeText($('pairCode').textContent); $('copyPair').textContent = 'COPIED ❤️'; }
-  catch { status('Select and copy the code above.'); }
-});
-
-$('joinPair').addEventListener('click', async () => {
-  const code = $('joinCode').value.trim();
-  if (!/^\d{8}$/.test(code)) { status('Enter the 8-digit code from Dammy.'); return; }
-  $('joinPair').disabled = true;
-  status('Joining your private chat…');
   try {
-    const { data, error } = await supabase.rpc('join_couple_with_pairing_code', {
-      p_pairing_code: code, p_display_name: 'Divine'
-    });
-    if (error) throw error;
-    const result = Array.isArray(data) ? data[0] : data;
-    coupleId = result.couple_id;
-    await activateChat();
-  } catch (error) {
-    status(error.message || 'Could not join. Check the code and try again.');
-    $('joinPair').disabled = false;
-  }
+    await navigator.clipboard.writeText(privateInviteUrl || localStorage.getItem('dd-private-invite-url') || $('pairCode').textContent);
+    $('copyPair').textContent = 'LINK COPIED ❤️';
+  } catch { status('Long-press the link to copy it.'); }
 });
 
 $('send').onclick = sendRemote;
@@ -259,11 +234,24 @@ async function start() {
   try {
     await ensureSession();
     const membership = await loadMembership();
-    if (membership) await activateChat();
-    else gate(true);
+    if (membership) { await activateChat(); return; }
+    const inviteToken = new URLSearchParams(window.location.hash.slice(1)).get('private');
+    if (inviteToken) {
+      status('Opening your private invitation…');
+      const { data, error } = await supabase.rpc('join_couple_with_private_link', {
+        p_invite_token: inviteToken, p_display_name: 'Divine'
+      });
+      if (error) throw error;
+      const result = Array.isArray(data) ? data[0] : data;
+      coupleId = result.couple_id;
+      history.replaceState(null, '', window.location.pathname + window.location.search);
+      await activateChat();
+      return;
+    }
+    gate(true);
   } catch (error) {
     gate(true);
-    status('Connection issue: ' + (error.message || 'Please refresh and try again.'));
+    status(error.message || 'This private invitation could not be opened.');
   }
 }
 start();
