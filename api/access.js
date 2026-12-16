@@ -19,7 +19,7 @@ module.exports = (req, res) => {
   }
   if (req.method !== 'POST') { res.setHeader('Allow', 'GET, POST'); return res.status(405).json({ error: 'Method not allowed.' }); }
   const pin = req.body && typeof req.body.pin === 'string' ? req.body.pin : '';
-  if (!/^\\d{4}$/.test(pin) || pin !== expectedPin) return res.status(401).json({ authorized: false });
+  if (!/^\d{4}$/.test(pin) || pin !== expectedPin) return res.status(401).json({ authorized: false });
   const expires = String(Date.now() + 7 * 24 * 60 * 60 * 1000);
   const mac = sign('divine-dammy:' + expires, secret);
   res.setHeader('Cache-Control', 'no-store');
