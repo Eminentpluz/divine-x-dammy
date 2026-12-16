@@ -48,4 +48,32 @@ document.querySelectorAll('.react').forEach(b=>b.onclick=()=>saveMessage(b.datas
 $('coverPhoto').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('coverPreview').src=r.result;$('coverPreview').hidden=false;$('coverHint').hidden=true;};r.readAsDataURL(f);};
 $('openScore').onclick=()=>$('scorePanel').classList.add('open');$('closeScore').onclick=()=>$('scorePanel').classList.remove('open');
 messages.forEach(render);if(messages.length)$('empty').hidden=true;paint();
+</script>
+
+<script type="module">
+  import { supabase } from './src/supabase.js';
+
+  async function connect() {
+    const { data: sessionData } = await supabase.auth.getSession();
+
+    if (sessionData.session) {
+      console.log('Supabase session restored!');
+      return;
+    }
+
+    const { data, error } = await supabase.auth.signInAnonymously();
+
+    if (error) {
+      console.error('Supabase connection failed:', error.message);
+      return;
+    }
+
+    console.log('Supabase connected!', data.user.id);
+  }
+
+  connect();
+</script>
+
+</body>
+</html>
 </script></body></html>
